@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanzas Master - Kevin</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --primary: #bb86fc;
+            --success: #03dac6;
+            --danger: #cf6679;
+            --text: #ffffff;
+            --text-sec: #b0b0b0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px; /* Tamaño móvil */
+        }
+
+        /* Header & Estado */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .mode-badge {
+            background: #333;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .mode-war { color: var(--danger); border: 1px solid var(--danger); }
+        .mode-balance { color: var(--primary); border: 1px solid var(--primary); }
+        .mode-magnate { color: var(--success); border: 1px solid var(--success); }
+
+        /* Tarjetas de Resumen */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .card h3 { margin: 0 0 5px 0; font-size: 0.8em; color: var(--text-sec); }
+        .card .amount { font-size: 1.4em; font-weight: bold; }
+        .income { color: var(--success); }
+        .expense { color: var(--danger); }
+        .balance { color: var(--primary); }
+
+        /* Lista de Movimientos */
+        .transactions {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 200px;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+        }
+        .transaction-item:last-child { border-bottom: none; }
+        .t-info { display: flex; flex-direction: column; }
+        .t-cat { font-size: 0.8em; color: var(--text-sec); }
+        .del-btn { background: none; border: none; color: #555; cursor: pointer; margin-left: 10px;}
+
+        /* Botón Flotante (FAB) */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: var(--primary);
+            color: #000;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            box-shadow: 0 4px 10px rgba(187, 134, 252, 0.4);
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Modal Formulario */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 350px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: #2c2c2c;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        .btn-add {
+            width: 100%;
+            padding: 12px;
+            background: var(--success);
+            color: black;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+        .btn-close {
+            background: transparent;
+            color: var(--text-sec);
+            margin-top: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h2>Panel Financiero</h2>
+        <div id="modeDisplay" class="mode-badge mode-war">MODO GUERRA 🛡️</div>
+    </header>
+
+    <div class="summary-grid">
+        <div class="card">
+            <h3>INGRESOS</h3>
+            <div class="amount income" id="totalIncome">$0</div>
+        </div>
+        <div class="card">
+            <h3>GASTOS</h3>
+            <div class="amount expense" id="totalExpense">$0</div>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+            <h3>DISPONIBLE REAL</h3>
+            <div class="amount balance" id="totalBalance">$0</div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px; text-align: left;">
+        <h3>PROGRESO METAS</h3>
+        <p style="font-size: 0.9em; margin: 5px 0;">Fondo Emergencia: <span style="float:right" id="savingsGoal">0%</span></p>
+        <div style="background:#333; height:8px; border-radius:4px; overflow:hidden;">
+            <div id="progressBar" style="width: 0%; height:100%; background: var(--primary);"></div>
+        </div>
+    </div>
+
+    <div class="transactions">
+        <h3 style="margin-top:0;">ÚLTIMOS MOVIMIENTOS</h3>
+        <div id="transactionList">
+            </div>
+    </div>
+</div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h3 style="text-align:center; margin-top:0;">Nuevo Movimiento</h3>
+        <select id="inputType">
+            <option value="expense">📉 Gasto</option>
+            <option value="income">💰 Ingreso</option>
+            <option value="saving">🏦 Ahorro/Inversión</option>
+        </select>
+        <input type="text" id="inputDesc" placeholder="Descripción (ej. Supermercado)">
+        <input type="number" id="inputAmount" placeholder="Monto (CLP)">
+        <button class="btn-add" onclick="addTransaction()">Guardar</button>
+        <button class="btn-add btn-close" onclick="closeModal()">Cancelar</button>
+    </div>
+</div>
+
+<script>
+    // --- LÓGICA DEL SISTEMA ---
+    
+    // Estado inicial (Cargar de memoria o iniciar vacío)
+    let transactions = JSON.parse(localStorage.getItem('kevinFinanceData')) || [];
+
+    // Constantes de configuración (Tus reglas)
+    const MODES = {
+        WAR: 600000,
+        BALANCE: 750000
+    };
+
+    function updateUI() {
+        const list = document.getElementById('transactionList');
+        const incomeEl = document.getElementById('totalIncome');
+        const expenseEl = document.getElementById('totalExpense');
+        const balanceEl = document.getElementById('totalBalance');
+        const modeEl = document.getElementById('modeDisplay');
+        const progressEl = document.getElementById('progressBar');
+        const savingsLabel = document.getElementById('savingsGoal');
+
+        list.innerHTML = '';
+
+        let income = 0;
+        let expense = 0;
+        let savings = 0;
+
+        transactions.forEach((t, index) => {
+            // Calcular totales
+            if(t.type === 'income') income += t.amount;
+            else if(t.type === 'expense') expense += t.amount;
+            else if(t.type === 'saving') savings += t.amount;
+
+            // Renderizar lista (solo últimos 5 para no saturar)
+            if(index < 10) { 
+                const item = document.createElement('div');
+                item.className = 'transaction-item';
+                item.innerHTML = `
+                    <div class="t-info">
+                        <span>${t.desc}</span>
+                        <span class="t-cat">${new Date(t.date).toLocaleDateString()}</span>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <span class="${t.type === 'income' ? 'income' : (t.type === 'expense' ? 'expense' : 'balance')}">
+                            ${t.type === 'expense' ? '-' : '+'} $${t.amount.toLocaleString('es-CL')}
+                        </span>
+                        <button class="del-btn" onclick="removeTransaction(${index})">✕</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            }
+        });
+
+        // Actualizar Valores
+        incomeEl.innerText = `$ ${income.toLocaleString('es-CL')}`;
+        expenseEl.innerText = `$ ${expense.toLocaleString('es-CL')}`;
+        // Disponible = Ingresos - Gastos - Ahorros (Lo que queda en la billetera para gastar)
+        const available = income - expense - savings;
+        balanceEl.innerText = `$ ${available.toLocaleString('es-CL')}`;
+
+        // Lógica de Modos (Automática según ingreso del mes)
+        modeEl.className = 'mode-badge';
+        if (income < MODES.WAR) {
+            modeEl.innerText = "MODO GUERRA 🛡️";
+            modeEl.classList.add('mode-war');
+        } else if (income < MODES.BALANCE) {
+            modeEl.innerText = "MODO EQUILIBRIO ⚖️";
+            modeEl.classList.add('mode-balance');
+        } else {
+            modeEl.innerText = "MODO MAGNATE 🚀";
+            modeEl.classList.add('mode-magnate');
+        }
+
+        // Barra de Ahorro (Meta ficticia de 100k mensual para el ejemplo)
+        const savingsGoal = 100000; 
+        const progress = Math.min((savings / savingsGoal) * 100, 100);
+        progressEl.style.width = `${progress}%`;
+        savingsLabel.innerText = `$${savings.toLocaleString('es-CL')} Ahorrados`;
+
+        // Guardar en memoria del teléfono/PC
+        localStorage.setItem('kevinFinanceData', JSON.stringify(transactions));
+    }
+
+    function addTransaction() {
+        const type = document.getElementById('inputType').value;
+        const desc = document.getElementById('inputDesc').value;
+        const amount = Number(document.getElementById('inputAmount').value);
+
+        if(desc === '' || amount <= 0) {
+            alert('Por favor ingresa datos válidos');
+            return;
+        }
+
+        const transaction = {
+            id: Date.now(),
+            desc,
+            amount,
+            type,
+            date: new Date()
+        };
+
+        transactions.unshift(transaction); // Agregar al inicio
+        updateUI();
+        closeModal();
+        
+        // Limpiar inputs
+        document.getElementById('inputDesc').value = '';
+        document.getElementById('inputAmount').value = '';
+    }
+
+    function removeTransaction(index) {
+        if(confirm('¿Borrar este movimiento?')) {
+            transactions.splice(index, 1);
+            updateUI();
+        }
+    }
+
+    // Modal UI
+    function openModal() { document.getElementById('modal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    // Click fuera del modal para cerrar
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('modal')) {
+            closeModal();
+        }
+    }
+
+    // Iniciar App
+    updateUI();
+</script>
+
+</body>
+</html>
